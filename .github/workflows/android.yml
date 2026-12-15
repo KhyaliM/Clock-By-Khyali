@@ -1,0 +1,56 @@
+
+name: Build Clock By Khyali APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ClockByKhyali-AndroidStudio.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          mkdir -p project
+          unzip -o ClockByKhyali-AndroidStudio.zip -d project
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Fix Material Icons and AMOLED imports
+        run: |
+          find project -name build.gradle.kts -exec sed -i 's|implementation(libs.androidx.material.icons-extended)|implementation("androidx.compose.material:material-icons-extended")|' {} \;
+          FILE=$(find project -name AmoledClocks.kt | head -n 1)
+          if [ -n "$FILE" ] && ! grep -q 'import androidx.compose.foundation.background' "$FILE"; then
+            sed -i '1a import androidx.compose.foundation.background' "$FILE"
+          fi
+
+      - name: Generate Gradle Wrapper
+        working-directory: project
+        run: gradle wrapper --gradle-version 8.9
+
+      - name: Build APK
+        working-directory: project
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clock-By-Khyali-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          
