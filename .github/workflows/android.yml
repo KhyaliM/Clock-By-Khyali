@@ -21,10 +21,6 @@ jobs:
           mkdir -p project
           unzip -o ClockByKhyali-AndroidStudio.zip -d project
 
-      - name: Locate Gradle project
-        run: |
-          find project -name settings.gradle -o -name settings.gradle.kts
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -36,12 +32,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      
       - name: Fix Material Icons and AMOLED imports
         run: |
           find project -name build.gradle.kts -exec sed -i 's|implementation(libs.androidx.material.icons-extended)|implementation("androidx.compose.material:material-icons-extended")|' {} \;
-          sed -i '/import androidx.compose.foundation.border/a import androidx.compose.foundation.background' project/app/src/main/java/com/beautifulclock/app/ui/clocks/AmoledClocks.kt
-  - name: Generate Gradle Wrapper
+          FILE=$(find project -name AmoledClocks.kt | head -n 1)
+          if ! grep -q 'import androidx.compose.foundation.background' "$FILE"; then
+            sed -i '1a import androidx.compose.foundation.background' "$FILE"
+          fi
+
+      - name: Generate Gradle Wrapper
         working-directory: project
         run: gradle wrapper --gradle-version 8.9
 
@@ -54,3 +53,4 @@ jobs:
         with:
           name: Clock-By-Khyali-APK
           path: project/**/build/outputs/apk/debug/*.apk
+          
