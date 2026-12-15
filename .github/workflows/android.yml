@@ -36,11 +36,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Fix Material Icons dependency
+      
+      - name: Fix Material Icons and AMOLED imports
         run: |
           find project -name build.gradle.kts -exec sed -i 's|implementation(libs.androidx.material.icons-extended)|implementation("androidx.compose.material:material-icons-extended")|' {} \;
-
-      - name: Generate Gradle Wrapper
+          sed -i '/import androidx.compose.foundation.border/a import androidx.compose.foundation.background' project/app/src/main/java/com/beautifulclock/app/ui/clocks/AmoledClocks.kt
+  - name: Generate Gradle Wrapper
         working-directory: project
         run: gradle wrapper --gradle-version 8.9
 
